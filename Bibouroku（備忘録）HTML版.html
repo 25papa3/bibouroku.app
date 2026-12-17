@@ -1,0 +1,1598 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Bibouroku（備忘録）</title>
+<style>
+  :root{
+    --bg:#dce6f0; --bg2:#cddcee; --header:#22395e; --header-text:#fff;
+    --bubble:#ffffff; --bubble-done:#c9ced6; --composer:#fff8dc;
+    --ink:#1c2733; --muted:#5b6b7d; --line:#b9c7d8;
+    --accent:#2456a6; --accent-ink:#fff; --save:#1e7a4f; --danger:#b3261e;
+    --new:#c2410c; --new-ink:#fff; --new-shadow:rgba(194,65,12,.38);
+    --toggle-thumb:#46586e; --toggle-thumb-ink:#fff;
+    --chip:#e8eff7; --input:#ffffff; --shadow:0 3px 10px rgba(28,45,72,.16);
+    --tail:#ffffff; --tail-done:#c9ced6; --tail-composer:#fff8dc;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#10151f; --bg2:#0b0f17; --header:#0a1120; --header-text:#eef2f8;
+      --bubble:#1d2738; --bubble-done:#39404d; --composer:#2b2f1d;
+      --ink:#eef2f8; --muted:#a7b4c6; --line:#3a4a63;
+      --accent:#5b8fe0; --accent-ink:#0a1120; --save:#3fae74; --danger:#ff8a80;
+      --new:#f08a3c; --new-ink:#2a1503; --new-shadow:rgba(240,138,60,.35);
+      --toggle-thumb:#a7b4c6; --toggle-thumb-ink:#10151f;
+      --chip:#26334a; --input:#141c2b; --shadow:0 3px 10px rgba(0,0,0,.45);
+      --tail:#1d2738; --tail-done:#39404d; --tail-composer:#2b2f1d;
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;
+    background:linear-gradient(180deg,var(--bg),var(--bg2));
+    min-height:100vh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{
+    outline:3px solid var(--accent); outline-offset:2px;
+  }
+  [hidden]{display:none !important}
+
+  /* ---------- 常時表示タイトル ---------- */
+  header.topbar{
+    position:sticky; top:0; z-index:50;
+    background:var(--header); color:var(--header-text);
+    box-shadow:0 2px 8px rgba(0,0,0,.25);
+  }
+  .topbar-inner{
+    max-width:1080px; margin:0 auto; padding:10px 14px;
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  }
+  h1.title{
+    margin:0; font-size:clamp(20px,4.5vw,27px); letter-spacing:.02em; line-height:1.2;
+    margin-right:auto; white-space:nowrap;
+  }
+  h1.title .sub{font-size:.62em; opacity:.85; font-weight:600}
+  .top-actions{display:flex; gap:8px; flex-wrap:wrap}
+  .top-actions button{
+    min-height:40px; padding:8px 12px; border-radius:999px;
+    border:1px solid rgba(255,255,255,.45); background:transparent; color:var(--header-text);
+    font-size:14px; font-weight:600;
+  }
+  .top-actions button:active{background:rgba(255,255,255,.18)}
+
+  main{max-width:1080px; margin:0 auto; padding:18px 14px 48px}
+
+  /* ---------- フキダシ共通 ---------- */
+  .bubble{
+    position:relative; background:var(--bubble); border-radius:20px;
+    box-shadow:var(--shadow); padding:16px 18px 18px;
+  }
+  .bubble::after{
+    content:""; position:absolute; left:34px; bottom:-9px; width:20px; height:20px;
+    background:var(--tail); transform:rotate(45deg); border-radius:0 0 5px 0;
+    box-shadow:3px 3px 5px rgba(28,45,72,.10);
+  }
+
+  /* ---------- ロック画面 ---------- */
+  .lock-wrap{max-width:520px; margin:26px auto 0}
+  .lock-bubble{padding:22px 22px 26px}
+  .lock-bubble h2{margin:0 0 8px; font-size:20px}
+  .lock-bubble p{margin:0 0 14px; color:var(--muted); line-height:1.65; font-size:14.5px}
+  .field{margin-bottom:12px}
+  .field label{display:block; font-weight:700; font-size:14px; margin-bottom:6px}
+  .field input[type="password"],.field input[type="text"]{
+    width:100%; min-height:48px; padding:10px 12px; border-radius:12px;
+    border:1.5px solid var(--line); background:var(--input); font-size:16px;
+  }
+  .pass-row{display:flex; gap:8px}
+  .pass-row input{flex:1; min-width:0}
+  .ghost-btn{
+    min-height:44px; padding:8px 14px; border-radius:12px; font-weight:600;
+    border:1.5px solid var(--line); background:var(--chip); color:var(--ink);
+  }
+  .primary-btn{
+    width:100%; min-height:52px; border:0; border-radius:14px; margin-top:4px;
+    background:var(--accent); color:var(--accent-ink); font-size:16.5px; font-weight:800;
+  }
+  .primary-btn:disabled{opacity:.55; cursor:wait}
+  .error{color:var(--danger); font-weight:700; font-size:14.5px; min-height:1.4em; margin:8px 0 0}
+  .notice{color:var(--save); font-weight:700; font-size:14.5px; margin:8px 0 0}
+  .lock-links{margin-top:16px; display:flex; flex-direction:column; gap:8px}
+  .lock-links button{
+    min-height:44px; border:0; background:none; color:var(--accent);
+    font-weight:700; font-size:15px; text-decoration:underline; text-underline-offset:3px;
+  }
+  .warn-box{
+    border:1.5px dashed var(--danger); border-radius:12px; padding:10px 12px;
+    font-size:13.5px; line-height:1.6; margin-bottom:14px;
+  }
+
+  /* ---------- 入力フキダシ ---------- */
+  .composer{background:var(--composer); margin-bottom:26px; scroll-margin-top:132px}
+  @media (min-width:760px){ .composer{scroll-margin-top:84px} }
+  .composer::after{background:var(--tail-composer)}
+  .bubble-bar{
+    display:flex; justify-content:space-between; align-items:stretch; gap:10px; flex-wrap:wrap;
+  }
+  .bubble-bar button{
+    min-height:66px; padding:12px 16px; border-radius:16px; font-weight:800; white-space:nowrap;
+    -webkit-tap-highlight-color:transparent;
+  }
+  /* 入力の入口は一番大きく、青ではない朱色で。押し間違い・押し漏れを防ぐ */
+  #newBtn{
+    flex:1.5 1 0; max-width:520px; background:var(--new); color:var(--new-ink); border:0;
+    font-size:clamp(14.5px,4.2vw,18.5px); letter-spacing:.02em;
+    box-shadow:0 4px 14px var(--new-shadow);
+  }
+  #newBtn:active{filter:brightness(.92)}
+  #saveBtn{flex:1 1 0; max-width:340px; background:var(--save); color:#fff; border:0; font-size:clamp(13px,3.8vw,15.5px)}
+  @media (prefers-color-scheme: dark){ #saveBtn{color:#07130c} }
+  .stamp{
+    margin:12px 2px 10px; font-size:15px; font-weight:700; color:var(--muted); line-height:1.55;
+    font-variant-numeric:tabular-nums;
+  }
+  .stamp .mode-tag{
+    display:inline-block; background:var(--chip); color:var(--ink);
+    border-radius:999px; padding:2px 10px; margin-right:8px; font-size:13px;
+  }
+  /* 入力方法の切り替えは控えめな長楕円（ピル）型トグル。
+     タッチのたびにつまみが左右に動いて切り替わる */
+  .mode-row{display:flex; align-items:center; gap:8px; flex-wrap:nowrap; margin-bottom:12px}
+  .mode-toggle{
+    position:relative; display:grid; grid-template-columns:1fr 1fr; align-items:center;
+    width:212px; min-width:156px; height:42px; padding:4px; flex:0 1 212px;
+    border:1.5px solid var(--line); border-radius:999px; background:var(--chip);
+    color:var(--muted); font-size:13.5px; font-weight:700;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .mode-toggle .thumb{
+    position:absolute; top:4px; bottom:4px; left:4px; width:calc((100% - 8px)/2);
+    border-radius:999px; background:var(--toggle-thumb);
+    transition:transform .28s cubic-bezier(.4,0,.2,1);
+  }
+  .mode-toggle.draw .thumb{transform:translateX(100%)}
+  .mode-toggle .opt{
+    position:relative; z-index:1; text-align:center; pointer-events:none;
+    transition:color .2s ease;
+  }
+  .mode-toggle .opt-text{color:var(--toggle-thumb-ink); font-weight:800}
+  .mode-toggle.draw .opt-text{color:var(--muted); font-weight:700}
+  .mode-toggle.draw .opt-draw{color:var(--toggle-thumb-ink); font-weight:800}
+  .mode-now{font-size:12.5px; color:var(--muted); font-weight:700; white-space:nowrap}
+  .mode-now strong{color:var(--ink)}
+  #memoText{
+    width:100%; min-height:120px; resize:vertical; border-radius:14px;
+    border:1.5px solid var(--line); background:var(--input); padding:14px;
+    font-size:17px; line-height:1.7;
+  }
+  .draw-tools{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px}
+  .draw-tools .group{display:flex; gap:6px; align-items:center}
+  .swatch{
+    width:40px; height:40px; border-radius:50%; border:3px solid var(--line); padding:0;
+  }
+  .swatch[aria-pressed="true"]{border-color:var(--accent); box-shadow:0 0 0 2px var(--bubble),0 0 0 5px var(--accent)}
+  .tool-btn{
+    min-height:44px; padding:8px 13px; border-radius:12px; font-weight:700; font-size:14px;
+    border:1.5px solid var(--line); background:var(--chip); color:var(--ink);
+  }
+  .tool-btn[aria-pressed="true"]{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+  .draw-tools select{
+    min-height:44px; border-radius:12px; border:1.5px solid var(--line);
+    background:var(--input); padding:6px 10px; font-weight:700;
+  }
+  #drawCanvas{
+    display:block; width:100%; height:auto; aspect-ratio:8/5;
+    background:#ffffff; border:1.5px solid var(--line); border-radius:14px;
+    touch-action:none; cursor:crosshair;
+  }
+  .draw-resize-handle{
+    margin-top:8px; min-height:48px; padding:8px 12px;
+    display:flex; align-items:center; justify-content:center; gap:12px;
+    border:1.5px dashed var(--line); border-radius:12px; background:var(--chip);
+    color:var(--muted); font-weight:700; font-size:14px; text-align:center;
+    cursor:ns-resize; touch-action:none;
+    user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .draw-resize-handle .grip{display:flex; flex-direction:column; gap:3px; flex:none}
+  .draw-resize-handle .grip span{display:block; width:36px; height:3px; border-radius:2px; background:currentColor}
+  .draw-resize-handle.dragging{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+  .composer-foot{
+    display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;
+    margin-top:10px; color:var(--muted); font-size:13.5px;
+  }
+  #cancelEditBtn{min-height:44px}
+
+  /* ---------- 一覧 ---------- */
+  /* 検索まわり：検索窓を広めに取り、すぐ横に「検索クリア」、その先に件数。
+     カテゴリの絞り込み枠は置かず、検索と全件表示への復帰だけに絞る */
+  .list-tools{
+    display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:8px 2px 18px;
+  }
+  .list-tools input[type="search"]{
+    /* 基準幅は控えめにしてクリアボタンと必ず同じ行に並べ、余った幅は全部検索窓へ */
+    flex:1 1 170px; min-width:0; min-height:54px; padding:12px 18px; border-radius:999px;
+    border:1.5px solid var(--line); background:var(--input); font-size:17px;
+    box-shadow:var(--shadow);
+  }
+  /* 検索中だけ色づいて押せることが分かり、空のときは静かに引っ込む */
+  #searchClearBtn{
+    flex:0 0 auto; min-height:54px; padding:12px 16px; border-radius:999px;
+    border:1.5px solid var(--line); background:var(--chip); color:var(--muted);
+    font-size:15.5px; font-weight:800; white-space:nowrap;
+    -webkit-tap-highlight-color:transparent;
+  }
+  #searchClearBtn:not(:disabled){
+    background:var(--accent); border-color:var(--accent); color:var(--accent-ink);
+  }
+  #searchClearBtn:not(:disabled):active{filter:brightness(.92)}
+  #searchClearBtn:disabled{opacity:.55; cursor:default}
+  .count{
+    flex:0 0 auto; padding:9px 15px; border-radius:999px;
+    border:1.5px solid var(--line); background:var(--chip);
+    font-size:15.5px; font-weight:800; color:var(--ink);
+    font-variant-numeric:tabular-nums; white-space:nowrap;
+  }
+  .hint{width:100%; color:var(--muted); font-size:13.5px; line-height:1.6; margin:0}
+  @media (max-width:560px){
+    /* 狭い画面では検索窓＋クリアで1行を占め、件数と案内文で次の行にまとめる。
+       件数の桁が増えても行が動かないので、検索中もレイアウトが跳ねない */
+    .list-tools input[type="search"]{flex-basis:calc(100% - 128px)}
+    #searchClearBtn{flex-basis:118px}
+    .hint{flex:1 1 180px; width:auto}
+  }
+  #memoGrid{display:flex; flex-wrap:wrap; gap:22px 18px; align-items:flex-start}
+  .memo{cursor:pointer; -webkit-tap-highlight-color:transparent; transition:background .18s ease, opacity .18s ease}
+  .memo.size-s{flex:1 1 200px; max-width:300px}
+  .memo.size-m{flex:1 1 280px; max-width:430px}
+  .memo.size-l{flex:1 1 400px; max-width:640px}
+  .memo.size-xl{flex:1 1 100%; max-width:100%}
+  @media (max-width:560px){
+    .memo.size-s{flex:0 1 calc(50% - 9px); max-width:none}
+    .memo.size-m,.memo.size-l,.memo.size-xl{flex-basis:100%; max-width:none}
+    .bubble-bar{gap:8px}
+    .bubble-bar button{padding:12px 4px}
+  }
+  .memo.done{background:var(--bubble-done); opacity:.78}
+  .memo.done::after{background:var(--tail-done)}
+  .memo.done .memo-text{color:var(--muted)}
+  .memo.done img.drawing{filter:grayscale(1); opacity:.65}
+  .memo-head{display:flex; align-items:flex-start; gap:8px; margin-bottom:8px; flex-wrap:wrap}
+  .memo-date{flex:1 1 120px; min-width:0; font-size:13px; color:var(--muted); font-weight:700; line-height:1.55; font-variant-numeric:tabular-nums}
+  .done-badge{
+    background:var(--muted); color:var(--bubble); border-radius:999px;
+    font-size:12px; font-weight:800; padding:3px 10px; white-space:nowrap; margin-top:2px;
+  }
+  .memo-actions{display:flex; gap:6px}
+  .memo-actions button{
+    min-height:40px; min-width:40px; padding:7px 11px; border-radius:11px; font-size:13.5px; font-weight:800;
+    border:1.5px solid var(--line); background:var(--chip); color:var(--ink);
+  }
+  .memo-actions button.del{color:var(--danger)}
+  .memo-text{white-space:pre-wrap; word-break:break-word; font-size:16.5px; line-height:1.75}
+  .memo img.drawing{
+    display:block; width:100%; height:auto; margin-top:10px;
+    background:#fff; border-radius:12px; border:1px solid var(--line);
+  }
+  .empty{
+    text-align:center; color:var(--muted); padding:38px 18px; line-height:1.8; font-size:15.5px;
+  }
+
+  /* ---------- モーダル ---------- */
+  .overlay{
+    position:fixed; inset:0; z-index:100; background:rgba(8,14,24,.55);
+    display:flex; align-items:flex-end; justify-content:center; padding:0;
+  }
+  @media (min-width:640px){ .overlay{align-items:center; padding:20px} }
+  .sheet{
+    background:var(--bubble); color:var(--ink); width:100%; max-width:560px;
+    max-height:92vh; overflow-y:auto; border-radius:22px 22px 0 0; padding:22px 20px;
+    padding-bottom:max(22px, env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+    box-shadow:var(--shadow);
+  }
+  @media (min-width:640px){ .sheet{border-radius:22px} }
+  .sheet h2{margin:0 0 10px; font-size:19px}
+  .sheet p{color:var(--muted); line-height:1.65; font-size:14.5px; margin:0 0 14px}
+  .sheet textarea{
+    width:100%; min-height:110px; border-radius:12px; border:1.5px solid var(--line);
+    background:var(--input); padding:11px; font-size:13px; word-break:break-all; resize:vertical;
+  }
+  .sheet .row{display:flex; gap:9px; flex-wrap:wrap; margin-top:12px}
+  .sheet .row button{flex:1 1 auto; min-height:50px; border-radius:13px; font-weight:800; font-size:15px}
+  .btn-accent{background:var(--accent); color:var(--accent-ink); border:0}
+  .btn-plain{background:var(--chip); color:var(--ink); border:1.5px solid var(--line)}
+  .btn-danger{background:var(--danger); color:#fff; border:0}
+  @media (prefers-color-scheme: dark){ .btn-danger{color:#1a0505} }
+
+  #toast{
+    position:fixed; left:50%; transform:translateX(-50%) translateY(20px);
+    bottom:calc(22px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    background:var(--header); color:var(--header-text); font-weight:800; font-size:15px;
+    padding:13px 22px; border-radius:999px; box-shadow:var(--shadow);
+    opacity:0; pointer-events:none; transition:opacity .22s ease, transform .22s ease; z-index:200;
+    max-width:92vw; text-align:center;
+  }
+  #toast.show{opacity:1; transform:translateX(-50%) translateY(0)}
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto} .memo,#toast,.mode-toggle .thumb,.mode-toggle .opt{transition:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <h1 class="title">Bibouroku <span class="sub">（備忘録）</span></h1>
+    <nav class="top-actions" id="topActions" hidden aria-label="設定">
+      <button type="button" id="backupBtn">バックアップ</button>
+      <button type="button" id="changePassBtn">パスフレーズ変更</button>
+      <button type="button" id="lockBtn">ロック</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- ===== 入口（パスフレーズ） ===== -->
+  <section id="lockView" class="lock-wrap">
+    <div class="bubble lock-bubble">
+      <h2 id="lockHeading">パスフレーズを入力</h2>
+      <p id="lockDesc">メモはこの端末の中だけに、パスフレーズで暗号化して保存されます。サーバーには一切保存されません。</p>
+      <div class="warn-box" id="setupWarn" hidden>
+        パスフレーズを忘れると、メモは二度と開けません（こちらでも復元できません）。
+        忘れない言葉を決めて、バックアップも取っておいてください。
+      </div>
+      <form id="lockForm" autocomplete="off">
+        <div class="field">
+          <label for="passInput" id="passLabel">パスフレーズ</label>
+          <div class="pass-row">
+            <input type="password" id="passInput" autocomplete="current-password" aria-label="パスフレーズ" />
+            <button type="button" class="ghost-btn" id="togglePassBtn" aria-label="パスフレーズの表示切替">表示</button>
+          </div>
+        </div>
+        <div class="field" id="passConfirmField" hidden>
+          <label for="passConfirmInput">パスフレーズ（もう一度）</label>
+          <input type="password" id="passConfirmInput" autocomplete="new-password" aria-label="パスフレーズ（もう一度）" />
+        </div>
+        <button type="submit" class="primary-btn" id="lockSubmitBtn">開く</button>
+        <p class="error" id="lockError" role="alert"></p>
+        <p class="notice" id="lockNotice" role="status"></p>
+      </form>
+      <div class="lock-links">
+        <button type="button" id="importFromLockBtn">バックアップから取り込む</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 本体 ===== -->
+  <section id="appView" hidden>
+    <!-- 入力フキダシ -->
+    <div class="bubble composer" id="composer">
+      <div class="bubble-bar">
+        <button type="button" id="newBtn">新規入力</button>
+        <button type="button" id="saveBtn">入力終了（保存）</button>
+      </div>
+      <p class="stamp"><span class="mode-tag" id="modeTag">新規</span><span id="stampText"></span></p>
+
+      <div class="mode-row">
+        <button type="button" id="modeToggle" class="mode-toggle" role="switch" aria-checked="false"
+                aria-label="入力方法の切り替え。現在は文字入力です。タッチで手書き入力に切り替わります">
+          <span class="thumb" aria-hidden="true"></span>
+          <span class="opt opt-text" aria-hidden="true">文字入力</span>
+          <span class="opt opt-draw" aria-hidden="true">手書き入力</span>
+        </button>
+        <span class="mode-now">いま：<strong id="modeNowText">文字入力</strong></span>
+      </div>
+
+      <div id="textPanel">
+        <label for="memoText" hidden>メモ本文</label>
+        <textarea id="memoText" placeholder="何でも残してください。用事、思いつき、買い物、約束……"></textarea>
+      </div>
+
+      <div id="drawPanel" hidden>
+        <div class="draw-tools">
+          <div class="group" role="group" aria-label="ペンの色">
+            <button type="button" class="swatch" data-color="#1c2733" style="background:#1c2733" aria-pressed="true" aria-label="黒"></button>
+            <button type="button" class="swatch" data-color="#2456a6" style="background:#2456a6" aria-pressed="false" aria-label="青"></button>
+            <button type="button" class="swatch" data-color="#c62828" style="background:#c62828" aria-pressed="false" aria-label="赤"></button>
+            <button type="button" class="swatch" data-color="#1e7a4f" style="background:#1e7a4f" aria-pressed="false" aria-label="緑"></button>
+          </div>
+          <label class="group">太さ
+            <select id="penWidth" aria-label="ペンの太さ">
+              <option value="3">細</option>
+              <option value="6" selected>中</option>
+              <option value="12">太</option>
+            </select>
+          </label>
+          <button type="button" class="tool-btn" id="eraserBtn" aria-pressed="false">消しゴム</button>
+          <button type="button" class="tool-btn" id="undoDrawBtn">ひとつ戻す</button>
+          <button type="button" class="tool-btn" id="clearDrawBtn">全部消す</button>
+        </div>
+        <canvas id="drawCanvas" width="960" height="600" aria-label="手書き入力キャンバス"></canvas>
+        <div id="drawResizeHandle" class="draw-resize-handle" role="slider" tabindex="0"
+             aria-label="手書きエリアの高さ。下へドラッグすると広がります"
+             aria-valuemin="100" aria-valuemax="360" aria-valuenow="100" aria-valuetext="元の高さ">
+          <span class="grip" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span id="drawResizeLabel">下へドラッグで手書きエリアを拡大</span>
+        </div>
+      </div>
+
+      <div class="composer-foot">
+        <span id="charCount">0文字</span>
+        <span id="draftState"></span>
+        <button type="button" class="ghost-btn" id="cancelEditBtn" hidden>訂正をやめる</button>
+      </div>
+    </div>
+
+    <!-- 一覧 -->
+    <div class="list-tools">
+      <input type="search" id="searchInput" placeholder="メモを検索" aria-label="メモを検索" />
+      <button type="button" id="searchClearBtn" disabled>検索クリア</button>
+      <span class="count" id="memoCount" aria-live="polite"></span>
+      <p class="hint">フキダシをタッチするとグレー表示になります（成就・完了など）。もう一度タッチすると戻ります。</p>
+    </div>
+    <div id="memoGrid"></div>
+    <div class="empty" id="emptyState" hidden></div>
+  </section>
+</main>
+
+<!-- ===== モーダル ===== -->
+<div class="overlay" id="overlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <h2 id="sheetTitle"></h2>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+  var STORAGE_KEY = "bibouroku_v1";
+  var ITERATIONS = 210000;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var lockView=$("lockView"), appView=$("appView"), topActions=$("topActions");
+  var lockHeading=$("lockHeading"), lockDesc=$("lockDesc"), setupWarn=$("setupWarn");
+  var passInput=$("passInput"), passConfirmInput=$("passConfirmInput"), passConfirmField=$("passConfirmField");
+  var lockSubmitBtn=$("lockSubmitBtn"), lockError=$("lockError"), lockNotice=$("lockNotice");
+  var memoText=$("memoText"), stampText=$("stampText"), modeTag=$("modeTag");
+  var memoGrid=$("memoGrid"), emptyState=$("emptyState"), memoCount=$("memoCount");
+  var searchInput=$("searchInput"), searchClearBtn=$("searchClearBtn");
+  var overlay=$("overlay"), sheetTitle=$("sheetTitle"), sheetBody=$("sheetBody");
+  var toastEl=$("toast");
+
+  var state = {
+    memos: [],
+    key: null,          // CryptoKey（メモリ内のみ）
+    salt: null,         // Uint8Array
+    iterations: ITERATIONS,
+    editingId: null,
+    stamp: null,        // 入力開始日時（Date）
+    stampLive: false,   // true の間は未入力なので、表示日時が現在時刻に追随する
+    hasDrawing: false,
+    dirty: false
+  };
+
+  /* ---------- ユーティリティ ---------- */
+  function fmtDate(d){
+    var p=function(n){ return (n<10?"0":"")+n; };
+    var youbi="日月火水木金土".charAt(d.getDay());
+    return d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日（"+youbi+"） "+p(d.getHours())+":"+p(d.getMinutes());
+  }
+  function isValidDrawing(s){
+    return typeof s==="string" && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(s);
+  }
+  function esc(s){
+    return String(s).replace(/[&<>"']/g,function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  var toastTimer=null;
+  function toast(msg){
+    toastEl.textContent=msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(function(){ toastEl.classList.remove("show"); },2600);
+  }
+  function b64encode(bytes){
+    var bin="", chunk=0x8000;
+    for(var i=0;i<bytes.length;i+=chunk){
+      bin+=String.fromCharCode.apply(null, bytes.subarray(i,i+chunk));
+    }
+    return btoa(bin);
+  }
+  function b64decode(str){
+    var bin=atob(str), bytes=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+    return bytes;
+  }
+
+  /* ---------- 暗号（PBKDF2 + AES-GCM） ---------- */
+  function deriveKey(passphrase, salt, iterations){
+    var enc=new TextEncoder();
+    return crypto.subtle.importKey("raw", enc.encode(passphrase), "PBKDF2", false, ["deriveKey"])
+      .then(function(base){
+        return crypto.subtle.deriveKey(
+          {name:"PBKDF2", salt:salt, iterations:iterations, hash:"SHA-256"},
+          base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+      });
+  }
+  function encryptPayload(key, salt, iterations, obj){
+    var iv=crypto.getRandomValues(new Uint8Array(12));
+    var data=new TextEncoder().encode(JSON.stringify(obj));
+    return crypto.subtle.encrypt({name:"AES-GCM", iv:iv}, key, data).then(function(ct){
+      return {
+        app:"Bibouroku", version:1, kdf:"PBKDF2-SHA256", iterations:iterations,
+        salt:b64encode(salt), iv:b64encode(iv), data:b64encode(new Uint8Array(ct))
+      };
+    });
+  }
+  function decryptPayload(key, payload){
+    return crypto.subtle.decrypt(
+      {name:"AES-GCM", iv:b64decode(payload.iv)}, key, b64decode(payload.data)
+    ).then(function(pt){
+      return JSON.parse(new TextDecoder().decode(pt));
+    });
+  }
+  function readStored(){
+    try{
+      var raw=localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    }catch(e){ return null; }
+  }
+  function persist(){
+    return encryptPayload(state.key, state.salt, state.iterations,
+      {version:1, memos:state.memos}).then(function(payload){
+        try{
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        }catch(e){
+          throw new Error("保存容量を超えました。手書きメモを減らすか、古いメモを削除してください。");
+        }
+        return payload;
+      });
+  }
+
+  /* ---------- ロック画面 ---------- */
+  function refreshLockView(notice){
+    var stored=readStored();
+    lockError.textContent="";
+    lockNotice.textContent=notice||"";
+    passInput.value=""; passConfirmInput.value="";
+    passInput.type="password"; $("togglePassBtn").textContent="表示";
+    if(stored){
+      lockHeading.textContent="パスフレーズを入力";
+      lockDesc.textContent="メモはこの端末の中だけに、パスフレーズで暗号化して保存されています。サーバーには一切保存されません。";
+      setupWarn.hidden=true;
+      passConfirmField.hidden=true;
+      $("passLabel").textContent="パスフレーズ";
+      passInput.autocomplete="current-password";
+      lockSubmitBtn.textContent="開く";
+    }else{
+      lockHeading.textContent="はじめにパスフレーズを決めてください";
+      lockDesc.textContent="このパスフレーズが、メモを開く唯一の鍵になります。メモはこの端末の中だけに暗号化して保存され、サーバーには一切保存されません。";
+      setupWarn.hidden=false;
+      passConfirmField.hidden=false;
+      $("passLabel").textContent="新しいパスフレーズ（4文字以上）";
+      passInput.autocomplete="new-password";
+      lockSubmitBtn.textContent="決めて始める";
+    }
+    lockView.hidden=false; appView.hidden=true; topActions.hidden=true;
+    setTimeout(function(){ passInput.focus(); },60);
+  }
+
+  $("togglePassBtn").addEventListener("click",function(){
+    var show=passInput.type==="password";
+    passInput.type=show?"text":"password";
+    this.textContent=show?"隠す":"表示";
+    passInput.focus();
+  });
+
+  $("lockForm").addEventListener("submit",function(ev){
+    ev.preventDefault();
+    var stored=readStored();
+    var pass=passInput.value;
+    lockError.textContent=""; lockNotice.textContent="";
+    if(!pass){ lockError.textContent="パスフレーズを入力してください。"; return; }
+    lockSubmitBtn.disabled=true;
+    var done=function(){ lockSubmitBtn.disabled=false; };
+
+    if(!stored){
+      if(pass.length<4){ lockError.textContent="パスフレーズは4文字以上にしてください。"; done(); return; }
+      if(pass!==passConfirmInput.value){ lockError.textContent="2つのパスフレーズが一致しません。"; done(); return; }
+      var salt=crypto.getRandomValues(new Uint8Array(16));
+      deriveKey(pass,salt,ITERATIONS).then(function(key){
+        state.key=key; state.salt=salt; state.iterations=ITERATIONS; state.memos=[];
+        return persist();
+      }).then(function(){
+        done(); enterApp(); toast("備忘録を始めました");
+      }).catch(function(e){ done(); lockError.textContent=e.message||"エラーが発生しました。"; });
+    }else{
+      var salt2, iterations=stored.iterations||ITERATIONS;
+      try{ salt2=b64decode(stored.salt); }catch(e){ lockError.textContent="保存データが壊れています。バックアップから取り込んでください。"; done(); return; }
+      deriveKey(pass,salt2,iterations).then(function(key){
+        return decryptPayload(key,stored).then(function(obj){
+          state.key=key; state.salt=salt2; state.iterations=iterations;
+          state.memos=Array.isArray(obj.memos)?obj.memos:[];
+        });
+      }).then(function(){
+        done(); enterApp();
+      }).catch(function(){
+        done(); lockError.textContent="パスフレーズが違うようです。もう一度お試しください。";
+        passInput.select();
+      });
+    }
+  });
+
+  function lockApp(notice){
+    state.key=null; state.memos=[]; state.editingId=null; state.stampLive=false;
+    memoGrid.innerHTML=""; memoText.value=""; searchInput.value=""; clearCanvas(false);
+    refreshLockView(notice);
+  }
+  $("lockBtn").addEventListener("click",function(){ lockApp("ロックしました。"); });
+
+  function enterApp(){
+    lockView.hidden=true; appView.hidden=false; topActions.hidden=false;
+    startNew(false);
+    renderMemos();
+  }
+
+  /* ---------- 入力フキダシ ---------- */
+  var canvas=$("drawCanvas"), ctx=canvas.getContext("2d");
+  ctx.lineCap="round"; ctx.lineJoin="round";
+  var penColor="#1c2733", erasing=false, drawingNow=false, lastPos=null;
+  var undoStack=[];
+
+  /* 手書きエリアは下方向にだけ広げられる（元の高さが下限）。
+     広げるときは描画済みビットマップを上端に固定してコピーし、下に空白を足すので、
+     既に描いた内容は伸びも消えもしない。 */
+  var DRAW_MIN_H=600, DRAW_MAX_H=2160;
+  var resizeHandle=$("drawResizeHandle"), resizeLabel=$("drawResizeLabel");
+
+  function updateResizeHandle(){
+    var pct=Math.round(canvas.height/DRAW_MIN_H*100);
+    resizeHandle.setAttribute("aria-valuenow",pct);
+    resizeHandle.setAttribute("aria-valuetext",
+      pct<=100 ? "元の高さ" : "元の高さの約"+(pct/100).toFixed(1).replace(/\.0$/,"")+"倍");
+    resizeLabel.textContent = canvas.height>DRAW_MIN_H
+      ? "ドラッグで高さを調整できます（元の高さより小さくはなりません）"
+      : "下へドラッグで手書きエリアを拡大";
+  }
+  function setCanvasHeight(newH, preserve){
+    newH=Math.max(DRAW_MIN_H, Math.min(DRAW_MAX_H, Math.round(newH)));
+    if(newH!==canvas.height){
+      var copy=null;
+      if(preserve){
+        copy=document.createElement("canvas");
+        copy.width=canvas.width; copy.height=canvas.height;
+        copy.getContext("2d").drawImage(canvas,0,0);
+      }
+      canvas.height=newH; /* 高さ変更で中身と描画状態がリセットされる */
+      ctx.lineCap="round"; ctx.lineJoin="round";
+      if(copy) ctx.drawImage(copy,0,0);
+    }
+    canvas.style.aspectRatio=canvas.width+" / "+canvas.height;
+    updateResizeHandle();
+  }
+  /* 描かれている一番下の行（無ければ -1）。縮めるときに描画を切らないための下限や、
+     保存時に下の空白を切り取るために使う。 */
+  function lowestDrawnRow(){
+    try{
+      var img=ctx.getImageData(0,0,canvas.width,canvas.height);
+      var px=new Uint32Array(img.data.buffer, img.data.byteOffset, canvas.width*canvas.height);
+      for(var y=canvas.height-1;y>=0;y--){
+        var row=y*canvas.width;
+        for(var x=0;x<canvas.width;x++){
+          if(px[row+x]!==0) return y;
+        }
+      }
+    }catch(e){}
+    return -1;
+  }
+  function minCanvasHeightForContent(){
+    var low=lowestDrawnRow();
+    var need=low<0 ? DRAW_MIN_H : low+25;
+    return Math.min(canvas.height, Math.max(DRAW_MIN_H, need));
+  }
+  /* 保存用：広げたまま使わなかった下の空白は切り取る（元の高さは最低限残す） */
+  function exportDrawing(){
+    if(!state.hasDrawing) return null;
+    var low=lowestDrawnRow();
+    if(low<0) return null;
+    var exportH=Math.max(DRAW_MIN_H, Math.min(canvas.height, low+25));
+    if(exportH>=canvas.height) return canvas.toDataURL("image/png");
+    var out=document.createElement("canvas");
+    out.width=canvas.width; out.height=exportH;
+    out.getContext("2d").drawImage(canvas,0,0);
+    return out.toDataURL("image/png");
+  }
+
+  var resizeDrag=null;
+  function resizeTarget(){
+    var delta=(resizeDrag.lastClientY+window.scrollY-resizeDrag.startPageY)
+      *canvas.width/resizeDrag.displayW;
+    return Math.max(resizeDrag.minH, Math.min(DRAW_MAX_H, resizeDrag.startH+delta));
+  }
+  function resizeTick(){
+    if(!resizeDrag) return;
+    var target=resizeTarget();
+    if(Math.abs(target-canvas.height)>=4) setCanvasHeight(target,true);
+    /* ハンドルが画面下端に来たら自動でスクロールし、そのまま広げ続けられるようにする */
+    var rect=resizeHandle.getBoundingClientRect();
+    if(rect.bottom>window.innerHeight-4 && canvas.height<DRAW_MAX_H
+       && resizeDrag.lastClientY>window.innerHeight-72 && target>=canvas.height-4){
+      window.scrollBy(0, Math.min(18, rect.bottom-window.innerHeight+4));
+    }
+    resizeDrag.frame=requestAnimationFrame(resizeTick);
+  }
+  function endResize(){
+    if(!resizeDrag) return;
+    cancelAnimationFrame(resizeDrag.frame);
+    setCanvasHeight(resizeTarget(),true);
+    resizeDrag=null;
+    resizeHandle.classList.remove("dragging");
+  }
+  resizeHandle.addEventListener("pointerdown",function(ev){
+    if(resizeDrag) return;
+    ev.preventDefault();
+    var rect=canvas.getBoundingClientRect();
+    resizeDrag={
+      pointerId:ev.pointerId,
+      startPageY:ev.clientY+window.scrollY,
+      lastClientY:ev.clientY,
+      startH:canvas.height,
+      displayW:rect.width,
+      minH:minCanvasHeightForContent(),
+      frame:null
+    };
+    try{ resizeHandle.setPointerCapture(ev.pointerId); }catch(e){}
+    resizeHandle.classList.add("dragging");
+    resizeDrag.frame=requestAnimationFrame(resizeTick);
+  });
+  resizeHandle.addEventListener("pointermove",function(ev){
+    if(!resizeDrag || ev.pointerId!==resizeDrag.pointerId) return;
+    ev.preventDefault();
+    resizeDrag.lastClientY=ev.clientY;
+  });
+  resizeHandle.addEventListener("pointerup",function(ev){
+    if(resizeDrag && ev.pointerId===resizeDrag.pointerId) endResize();
+  });
+  resizeHandle.addEventListener("pointercancel",function(ev){
+    if(resizeDrag && ev.pointerId===resizeDrag.pointerId) endResize();
+  });
+  resizeHandle.addEventListener("keydown",function(ev){
+    var step=120;
+    if(ev.key==="ArrowDown"){
+      ev.preventDefault(); setCanvasHeight(canvas.height+step,true);
+    }else if(ev.key==="ArrowUp"){
+      ev.preventDefault();
+      setCanvasHeight(Math.max(minCanvasHeightForContent(), canvas.height-step),true);
+    }
+  });
+  setCanvasHeight(canvas.height,false);
+
+  function clearCanvas(markDirty){
+    ctx.save(); ctx.setTransform(1,0,0,1,0,0);
+    ctx.globalCompositeOperation="source-over";
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.restore();
+    state.hasDrawing=false; undoStack=[];
+    if(markDirty) setDirty(true);
+  }
+  function snapshot(){
+    undoStack.push(canvas.toDataURL("image/png"));
+    if(undoStack.length>20) undoStack.shift();
+  }
+  function restoreSnapshot(url, cb, fitHeight){
+    var img=new Image();
+    img.onload=function(){
+      /* 訂正追加で開くときは、保存された手書きの高さにエリアを合わせる */
+      if(fitHeight) setCanvasHeight(img.naturalHeight||DRAW_MIN_H,false);
+      ctx.save(); ctx.setTransform(1,0,0,1,0,0);
+      ctx.globalCompositeOperation="source-over";
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      /* 等倍で上端に置く。エリアを広げた後でも描画が縦に伸びない */
+      ctx.drawImage(img,0,0);
+      ctx.restore();
+      if(cb) cb();
+    };
+    img.src=url;
+  }
+  function canvasPos(ev){
+    var r=canvas.getBoundingClientRect();
+    return {
+      x:(ev.clientX-r.left)*canvas.width/r.width,
+      y:(ev.clientY-r.top)*canvas.height/r.height
+    };
+  }
+  canvas.addEventListener("pointerdown",function(ev){
+    ev.preventDefault();
+    beginInput();
+    canvas.setPointerCapture(ev.pointerId);
+    snapshot();
+    drawingNow=true; lastPos=canvasPos(ev);
+    drawDot(lastPos);
+    state.hasDrawing=true; setDirty(true);
+  });
+  canvas.addEventListener("pointermove",function(ev){
+    if(!drawingNow) return;
+    ev.preventDefault();
+    var pos=canvasPos(ev);
+    ctx.globalCompositeOperation=erasing?"destination-out":"source-over";
+    ctx.strokeStyle=penColor;
+    ctx.lineWidth=Number($("penWidth").value)*(erasing?3:1);
+    ctx.beginPath(); ctx.moveTo(lastPos.x,lastPos.y); ctx.lineTo(pos.x,pos.y); ctx.stroke();
+    lastPos=pos;
+  });
+  function endStroke(){ drawingNow=false; lastPos=null; }
+  canvas.addEventListener("pointerup",endStroke);
+  canvas.addEventListener("pointercancel",endStroke);
+  function drawDot(pos){
+    ctx.globalCompositeOperation=erasing?"destination-out":"source-over";
+    ctx.fillStyle=penColor;
+    var r=Number($("penWidth").value)*(erasing?3:1)/2;
+    ctx.beginPath(); ctx.arc(pos.x,pos.y,Math.max(r,1),0,Math.PI*2); ctx.fill();
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".swatch"),function(btn){
+    btn.addEventListener("click",function(){
+      penColor=btn.getAttribute("data-color"); erasing=false;
+      $("eraserBtn").setAttribute("aria-pressed","false");
+      Array.prototype.forEach.call(document.querySelectorAll(".swatch"),function(b){
+        b.setAttribute("aria-pressed", b===btn ? "true":"false");
+      });
+    });
+  });
+  $("eraserBtn").addEventListener("click",function(){
+    erasing=!erasing;
+    this.setAttribute("aria-pressed", erasing?"true":"false");
+  });
+  $("undoDrawBtn").addEventListener("click",function(){
+    var prev=undoStack.pop();
+    if(prev===undefined){ toast("戻せる手書きがありません"); return; }
+    restoreSnapshot(prev,function(){
+      /* 空かどうかは厳密に判定せず、手書きありとして扱う（全部消すで解除） */
+      setDirty(true);
+    });
+  });
+  $("clearDrawBtn").addEventListener("click",function(){
+    clearCanvas(true);
+    if(state.editingId) beginInput();
+    else if(!memoText.value) resumeLiveStamp();
+    toast("手書きを消しました");
+  });
+
+  var drawMode=false;
+  function switchTab(draw){
+    drawMode=!!draw;
+    var toggle=$("modeToggle");
+    toggle.classList.toggle("draw", drawMode);
+    toggle.setAttribute("aria-checked", drawMode?"true":"false");
+    toggle.setAttribute("aria-label", drawMode
+      ? "入力方法の切り替え。現在は手書き入力です。タッチで文字入力に切り替わります"
+      : "入力方法の切り替え。現在は文字入力です。タッチで手書き入力に切り替わります");
+    $("modeNowText").textContent=drawMode?"手書き入力":"文字入力";
+    $("textPanel").hidden=drawMode;
+    $("drawPanel").hidden=!drawMode;
+  }
+  /* ピル型トグルは、どこをタッチしてもつまみが反対側へ動いて切り替わる */
+  $("modeToggle").addEventListener("click",function(){
+    switchTab(!drawMode);
+    if(!drawMode) memoText.focus();
+  });
+
+  function setDirty(v){
+    state.dirty=v;
+    $("draftState").textContent=v?"未保存の入力があります":"";
+  }
+  memoText.addEventListener("pointerdown",refreshLiveStamp);
+  memoText.addEventListener("focus",refreshLiveStamp);
+  memoText.addEventListener("input",function(){
+    $("charCount").textContent=memoText.value.length+"文字";
+    setDirty(true);
+    if(memoText.value.length>0 || state.editingId) beginInput();
+    else if(!state.hasDrawing) resumeLiveStamp();
+  });
+
+  /* 日時表示は状態に即す。まだ入力を始めていない間（新規の空欄、訂正追加を開いただけ）は
+     現在時刻を表示し続けるので、入力エリアを直接タッチして始めてもその時点の日時になる。
+     実際に書き始めた瞬間に固定され、保存される作成／更新日時と一致する。 */
+  function refreshLiveStamp(){
+    if(!state.stampLive || appView.hidden) return;
+    var now=new Date();
+    var minuteChanged=!state.stamp
+      || Math.floor(now.getTime()/60000)!==Math.floor(state.stamp.getTime()/60000);
+    state.stamp=now;
+    if(minuteChanged) updateStamp();
+  }
+  function beginInput(){
+    if(!state.stampLive) return;
+    state.stampLive=false;
+    state.stamp=new Date();
+    updateStamp();
+  }
+  function resumeLiveStamp(){
+    state.stampLive=true;
+    state.stamp=new Date();
+    updateStamp();
+  }
+  setInterval(refreshLiveStamp,5000);
+  document.addEventListener("visibilitychange",function(){
+    if(!document.hidden) refreshLiveStamp();
+  });
+  window.addEventListener("focus",refreshLiveStamp);
+
+  function updateStamp(){
+    if(state.editingId){
+      modeTag.textContent="訂正追加";
+      stampText.textContent="更新 "+fmtDate(state.stamp);
+    }else{
+      modeTag.textContent="新規";
+      stampText.textContent=fmtDate(state.stamp);
+    }
+    $("cancelEditBtn").hidden=!state.editingId;
+  }
+  function startNew(focus){
+    state.editingId=null;
+    state.stamp=new Date();
+    state.stampLive=true;
+    memoText.value="";
+    $("charCount").textContent="0文字";
+    clearCanvas(false);
+    setCanvasHeight(DRAW_MIN_H,false);
+    setDirty(false);
+    switchTab(false);
+    updateStamp();
+    if(focus) memoText.focus();
+  }
+
+  $("newBtn").addEventListener("click",function(){
+    var proceed=function(){
+      startNew(true);
+      toast("新規入力 "+fmtDate(state.stamp));
+      $("composer").scrollIntoView({behavior:"smooth",block:"start"});
+    };
+    if(state.dirty && (memoText.value.trim()||state.hasDrawing)){
+      openConfirm("入力中の内容を破棄しますか？",
+        "保存していない入力があります。新規入力に切り替えると消えてしまいます。",
+        "破棄して新規入力", proceed);
+    }else{
+      proceed();
+    }
+  });
+  $("cancelEditBtn").addEventListener("click",function(){ startNew(true); });
+
+  $("saveBtn").addEventListener("click",function(){
+    var text=memoText.value.trim();
+    var drawing=exportDrawing();
+    if(!text && !drawing){
+      toast("文字か手書きで何か残してから保存してください");
+      memoText.focus();
+      return;
+    }
+    if(state.stampLive){ state.stamp=new Date(); updateStamp(); }
+    var stampMs=state.stamp.getTime();
+    if(state.editingId){
+      for(var i=0;i<state.memos.length;i++){
+        if(state.memos[i].id===state.editingId){
+          state.memos[i].text=text;
+          state.memos[i].drawing=drawing;
+          state.memos[i].updatedAt=stampMs;
+          break;
+        }
+      }
+    }else{
+      state.memos.unshift({
+        id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),
+        text:text, drawing:drawing,
+        createdAt:stampMs, updatedAt:stampMs, done:false
+      });
+    }
+    state.memos.sort(function(a,b){ return b.updatedAt-a.updatedAt; });
+    persist().then(function(){
+      renderMemos();
+      startNew(false);
+      toast("保存しました");
+    }).catch(function(e){ toast(e.message||"保存に失敗しました"); });
+  });
+
+  function startEdit(memo){
+    var proceed=function(){
+      state.editingId=memo.id;
+      state.stamp=new Date();
+      state.stampLive=true;
+      memoText.value=memo.text||"";
+      $("charCount").textContent=memoText.value.length+"文字";
+      clearCanvas(false);
+      if(isValidDrawing(memo.drawing)){
+        restoreSnapshot(memo.drawing,function(){ state.hasDrawing=true; },true);
+        state.hasDrawing=true;
+      }else{
+        setCanvasHeight(DRAW_MIN_H,false);
+      }
+      setDirty(false);
+      switchTab(!memo.text && !!memo.drawing);
+      updateStamp();
+      $("composer").scrollIntoView({behavior:"smooth",block:"start"});
+      if(memo.text) memoText.focus();
+      toast("訂正追加 更新 "+fmtDate(state.stamp));
+    };
+    if(state.dirty && state.editingId!==memo.id && (memoText.value.trim()||state.hasDrawing)){
+      openConfirm("入力中の内容を破棄しますか？",
+        "保存していない入力があります。訂正追加に切り替えると消えてしまいます。",
+        "破棄して訂正追加", proceed);
+    }else{
+      proceed();
+    }
+  }
+
+  /* ---------- 一覧描画 ---------- */
+  function sizeClass(memo){
+    var len=(memo.text||"").length;
+    if(len>220) return "size-xl";
+    if(len>90 || (memo.drawing && len>30)) return "size-l";
+    if(len>30 || memo.drawing) return "size-m";
+    return "size-s";
+  }
+  function renderMemos(){
+    var rawQuery=searchInput.value.trim();
+    var q=rawQuery.toLowerCase();
+    var list=state.memos.filter(function(m){
+      if(q && (m.text||"").toLowerCase().indexOf(q)===-1) return false;
+      return true;
+    });
+    /* 件数は常に出す。検索中は「表示中 / 全件」が分かる形にする */
+    memoCount.textContent=q
+      ? list.length+" / "+state.memos.length+"件"
+      : state.memos.length+"件";
+    searchClearBtn.disabled=!searchInput.value;
+    memoGrid.innerHTML="";
+    if(list.length===0){
+      emptyState.hidden=false;
+      emptyState.innerHTML=state.memos.length===0
+        ? "まだ何も残っていません。<br>上のフキダシに、最初のひとことをどうぞ。"
+        : "「"+esc(rawQuery)+"」に合うメモがありません。<br>「検索クリア」を押すと全件表示に戻ります。";
+      return;
+    }
+    emptyState.hidden=true;
+    list.forEach(function(memo){
+      var card=document.createElement("article");
+      card.className="bubble memo "+sizeClass(memo)+(memo.done?" done":"");
+      card.setAttribute("role","button");
+      card.setAttribute("tabindex","0");
+      card.setAttribute("aria-pressed", memo.done?"true":"false");
+      card.setAttribute("aria-label",(memo.done?"グレー表示中。タッチで戻す。":"タッチでグレー表示。")+(memo.text||"手書きメモ"));
+
+      var dateHtml=fmtDate(new Date(memo.createdAt));
+      if(memo.updatedAt && memo.updatedAt!==memo.createdAt){
+        dateHtml+="<br>更新 "+fmtDate(new Date(memo.updatedAt));
+      }
+      var html='<div class="memo-head"><div class="memo-date">'+dateHtml+"</div>";
+      if(memo.done) html+='<span class="done-badge">成就済み</span>';
+      html+='<div class="memo-actions">'
+        +'<button type="button" class="edit">訂正追加</button>'
+        +'<button type="button" class="del" aria-label="削除">削除</button>'
+        +"</div></div>";
+      if(memo.text) html+='<div class="memo-text">'+esc(memo.text)+"</div>";
+      card.innerHTML=html;
+      if(isValidDrawing(memo.drawing)){
+        var img=document.createElement("img");
+        img.className="drawing"; img.alt="手書きメモ"; img.src=memo.drawing;
+        card.appendChild(img);
+      }
+
+      card.querySelector(".edit").addEventListener("click",function(ev){
+        ev.stopPropagation(); startEdit(memo);
+      });
+      card.querySelector(".del").addEventListener("click",function(ev){
+        ev.stopPropagation();
+        openConfirm("このメモを削除しますか？",
+          "削除すると元に戻せません。"+(memo.text?"「"+memo.text.slice(0,40)+(memo.text.length>40?"…":"")+"」":"（手書きメモ）"),
+          "削除する", function(){
+            state.memos=state.memos.filter(function(m){ return m.id!==memo.id; });
+            if(state.editingId===memo.id) startNew(false);
+            persist().then(function(){ renderMemos(); toast("削除しました"); })
+              .catch(function(e){ toast(e.message||"保存に失敗しました"); });
+          }, true);
+      });
+      function toggle(){
+        memo.done=!memo.done;
+        persist().then(function(){
+          renderMemos();
+          toast(memo.done?"グレー表示にしました":"元に戻しました");
+        }).catch(function(e){
+          memo.done=!memo.done;
+          toast(e.message||"保存に失敗しました");
+        });
+      }
+      card.addEventListener("click",toggle);
+      card.addEventListener("keydown",function(ev){
+        if(ev.key==="Enter"||ev.key===" "){ ev.preventDefault(); toggle(); }
+      });
+      memoGrid.appendChild(card);
+    });
+  }
+  searchInput.addEventListener("input",renderMemos);
+  /* 検索文字列を消して、全件表示に戻す */
+  searchClearBtn.addEventListener("click",function(){
+    searchInput.value="";
+    renderMemos();
+    searchInput.focus();
+  });
+
+  /* ---------- モーダル ---------- */
+  var sheetCleanup=null;
+  function openSheet(title){
+    sheetTitle.textContent=title;
+    sheetBody.innerHTML="";
+    overlay.hidden=false;
+    return sheetBody;
+  }
+  function closeSheet(){ overlay.hidden=true; sheetBody.innerHTML=""; }
+  overlay.addEventListener("click",function(ev){ if(ev.target===overlay) closeSheet(); });
+  document.addEventListener("keydown",function(ev){
+    if(ev.key==="Escape" && !overlay.hidden) closeSheet();
+  });
+
+  function openConfirm(title, body, okLabel, onOk, danger, onCancel){
+    var b=openSheet(title);
+    var p=document.createElement("p"); p.textContent=body; b.appendChild(p);
+    var row=document.createElement("div"); row.className="row";
+    var cancel=document.createElement("button");
+    cancel.type="button"; cancel.className="btn-plain"; cancel.textContent="やめる";
+    cancel.addEventListener("click",function(){ closeSheet(); if(onCancel) onCancel(); });
+    var ok=document.createElement("button");
+    ok.type="button"; ok.className=danger?"btn-danger":"btn-accent"; ok.textContent=okLabel;
+    ok.addEventListener("click",function(){ closeSheet(); onOk(); });
+    row.appendChild(cancel); row.appendChild(ok); b.appendChild(row);
+    ok.focus();
+  }
+
+  /* ---------- バックアップ ---------- */
+  /* backup-parse-start: ここから下の変換・解析はDOMに触らない純粋な処理 */
+  function sha256Hex(text){
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function(buf){
+      var bytes=new Uint8Array(buf), hex="";
+      for(var i=0;i<bytes.length;i++) hex+=("0"+bytes[i].toString(16)).slice(-2);
+      return hex;
+    });
+  }
+  function checksumSource(payload){
+    return payload.iterations+"."+payload.salt+"."+payload.iv+"."+payload.data;
+  }
+  function wrap64(s){
+    var lines=[];
+    for(var i=0;i<s.length;i+=64) lines.push(s.slice(i,i+64));
+    return lines.join("\n");
+  }
+  /* メール本文に貼っても崩れない形：64文字ごとの改行＋開始/終了マーカー＋チェックサム。
+     旧形式（JSON1行）のバックアップも取り込み側でそのまま読める。 */
+  function buildBackupText(payload){
+    var head="Bibouroku（備忘録）バックアップ\n"
+      +"下の BEGIN から END までがバックアップ本体です。改行が入ったままでも取り込めます。\n"
+      +"-----BEGIN BIBOUROKU BACKUP-----\n"
+      +"app: Bibouroku\n"
+      +"version: 1\n"
+      +"iterations: "+payload.iterations+"\n"
+      +"salt: "+payload.salt+"\n"
+      +"iv: "+payload.iv+"\n";
+    var tail="data:\n"+wrap64(payload.data)+"\n-----END BIBOUROKU BACKUP-----\n";
+    return sha256Hex(checksumSource(payload)).then(function(hex){
+      return head+"sha256: "+hex+"\n"+tail;
+    }, function(){
+      return head+tail;
+    });
+  }
+  function canonicalB64(value, label){
+    var s=String(value==null?"":value).replace(/[\s\u3000]+/g,"")
+      .replace(/-/g,"+").replace(/_/g,"/");
+    s=s.replace(/^"+|"+$/g,"");
+    if(!s) throw new Error(label+"が見つかりません。バックアップ全体を貼り付け直してください。");
+    if(s.length%4===1) throw new Error(label+"が途中で切れているようです。メール本文の最後までコピーできているか確認してください。");
+    while(s.length%4) s+="=";
+    if(!/^[A-Za-z0-9+/]+={0,2}$/.test(s)){
+      throw new Error(label+"に読めない文字が混ざっています。メールで文字化けした可能性があります。添付ファイルでの送り直しが確実です。");
+    }
+    var bytes;
+    try{ bytes=b64decode(s); }catch(e){
+      throw new Error(label+"を読み取れませんでした。バックアップ全体を貼り付け直してください。");
+    }
+    return { text:b64encode(bytes), bytes:bytes };
+  }
+  function decodeQuotedPrintable(text){
+    var noSoft=text.replace(/=\r?\n/g,"");
+    var bytes=[], i, ch;
+    for(i=0;i<noSoft.length;i++){
+      ch=noSoft.charAt(i);
+      if(ch==="=" && /^[0-9A-Fa-f]{2}$/.test(noSoft.slice(i+1,i+3))){
+        bytes.push(parseInt(noSoft.slice(i+1,i+3),16)); i+=2;
+      }else{
+        var code=noSoft.charCodeAt(i);
+        if(code<128) bytes.push(code);
+        else{
+          var enc=new TextEncoder().encode(ch);
+          for(var j=0;j<enc.length;j++) bytes.push(enc[j]);
+        }
+      }
+    }
+    return new TextDecoder().decode(new Uint8Array(bytes));
+  }
+  /* メール経由で付きがちな崩れを先に均す：
+     行折り返し・引用記号(>)・スマートクォート・全角記号・HTML実体参照・
+     quoted-printable・URLエンコード・ゼロ幅文字など。 */
+  function cleanBackupText(raw){
+    var text=String(raw==null?"":raw);
+    text=text.replace(/^\uFEFF/,"").replace(/[\u200B-\u200D\uFEFF\u00AD]/g,"");
+    var qpCount=(text.match(/=[0-9A-Fa-f]{2}/g)||[]).length;
+    if(qpCount>=3 && /(?:=22|=7[Bb]|=3[ADad]|=2[Ff])/.test(text)){
+      try{ text=decodeQuotedPrintable(text); }catch(e){}
+    }
+    if(/%7[Bb]|%22/.test(text)){
+      try{ text=decodeURIComponent(text); }catch(e){}
+    }
+    text=text.replace(/<br\s*\/?>/gi,"\n").replace(/<[^>]+>/g,"");
+    text=text.replace(/&quot;|&#34;|&#x22;/gi,'"')
+             .replace(/&apos;|&#39;|&#x27;/gi,"'")
+             .replace(/&lt;/gi,"<").replace(/&gt;/gi,">")
+             .replace(/&amp;/gi,"&");
+    text=text.replace(/[\u201C\u201D\u201E\u00AB\u00BB\uFF02]/g,'"')
+             .replace(/[\u2018\u2019]/g,"'")
+             .replace(/\uFF1A/g,":").replace(/\uFF0C/g,",")
+             .replace(/\uFF5B/g,"{").replace(/\uFF5D/g,"}")
+             .replace(/\uFF3B/g,"[").replace(/\uFF3D/g,"]");
+    /* メールの引用記号を行頭から外す */
+    text=text.split(/\r\n|\r|\n/).map(function(line){
+      return line.replace(/^\s*(?:>\s?)+/,"").replace(/^\s*\|\s?/,"");
+    }).join("\n");
+    return text;
+  }
+  function validatePayload(obj, checksum){
+    if(!obj || typeof obj!=="object") throw new Error("バックアップの形が正しくありません。");
+    if(obj.app && obj.app!=="Bibouroku"){
+      throw new Error("Bibourokuのバックアップではないようです（app: "+obj.app+"）。");
+    }
+    var iterations=parseInt(obj.iterations,10);
+    if(!iterations || iterations<10000 || iterations>3000000) iterations=ITERATIONS;
+    var salt=canonicalB64(obj.salt,"salt");
+    var iv=canonicalB64(obj.iv,"iv");
+    var data=canonicalB64(obj.data,"データ本体");
+    if(salt.bytes.length<8 || iv.bytes.length!==12 || data.bytes.length<17){
+      throw new Error("バックアップが途中で切れているようです。メール本文の最後までコピーできているか確認してください。");
+    }
+    return {
+      payload:{
+        app:"Bibouroku", version:1, kdf:"PBKDF2-SHA256", iterations:iterations,
+        salt:salt.text, iv:iv.text, data:data.text
+      },
+      saltBytes:salt.bytes,
+      checksum:checksum||null
+    };
+  }
+  function parseFieldFormat(text){
+    var beginMatch=text.match(/BEGIN\s*BIBOUROKU\s*BACKUP/);
+    var rest=text.slice(beginMatch.index+beginMatch[0].length);
+    rest=rest.replace(/^-+\s*/,"");
+    var endMatch=rest.match(/END\s*BIBOUROKU\s*BACKUP/);
+    var incomplete=!endMatch;
+    var body=(incomplete?rest:rest.slice(0,endMatch.index)).replace(/-+\s*$/,"");
+    var fields={}, current=null;
+    body.split("\n").forEach(function(line){
+      if(/^[\s-]+$/.test(line)) return;
+      var m=line.match(/^\s*([A-Za-z0-9]+)\s*:\s*(.*)$/);
+      var known={app:1,version:1,iterations:1,salt:1,iv:1,data:1,sha256:1,kdf:1};
+      if(m && known[m[1].toLowerCase()]){
+        current=m[1].toLowerCase();
+        fields[current]=(fields[current]||"")+m[2].trim();
+      }else if(current){
+        fields[current]+=line.replace(/[\s\u3000]+/g,"");
+      }
+    });
+    if(!fields.data){
+      throw new Error("バックアップ本体（data）が見つかりません。BEGINからENDまで全体を貼り付けてください。");
+    }
+    var parsed=validatePayload(fields, fields.sha256?fields.sha256.toLowerCase():null);
+    parsed.incomplete=incomplete;
+    return parsed;
+  }
+  function parseJsonFormat(text){
+    var start=text.indexOf("{"), end=text.lastIndexOf("}");
+    if(start===-1){
+      throw new Error("バックアップが見つかりません。メール本文全体か、添付ファイルを選んでください。");
+    }
+    if(end===-1 || end<start){
+      throw new Error("バックアップが途中で切れているようです（終わりの } がありません）。メール本文の最後までコピーするか、添付ファイルで送り直してください。");
+    }
+    /* JSONの文字列値に意味のある空白はないので、メールが入れた改行・空白は全部外してよい */
+    var candidate=text.slice(start,end+1).replace(/[\s\u3000]+/g,"").replace(/>/g,"");
+    var obj=null;
+    try{ obj=JSON.parse(candidate); }catch(e1){
+      try{ obj=JSON.parse(candidate.replace(/'/g,'"').replace(/,([}\]])/g,"$1")); }
+      catch(e2){
+        throw new Error("バックアップ文字列を読み取れませんでした。メールで一部が欠けたり文字化けした可能性があります。添付ファイルでの送り直しが確実です。");
+      }
+    }
+    return validatePayload(obj, null);
+  }
+  function parseBackupText(raw){
+    var text=cleanBackupText(raw);
+    if(!text.trim()){
+      throw new Error("バックアップ文字列が空です。貼り付けるか、ファイルを選んでください。");
+    }
+    if(/BEGIN\s*BIBOUROKU\s*BACKUP/.test(text)) return parseFieldFormat(text);
+    if(text.indexOf("{")!==-1) return parseJsonFormat(text);
+    /* マーカーもJSONもない素のbase64だけの場合 */
+    var compact=text.replace(/[\s\u3000]+/g,"");
+    if(/^[A-Za-z0-9+/=_-]+$/.test(compact) && compact.length>40){
+      var decoded;
+      try{ decoded=new TextDecoder().decode(b64decode(canonicalB64(compact,"データ本体").text)); }
+      catch(e){ decoded=""; }
+      if(decoded.indexOf("{")!==-1) return parseJsonFormat(decoded);
+    }
+    throw new Error("バックアップが見つかりません。メール本文全体（BEGINからENDまで）を貼り付けるか、添付ファイルを選んでください。");
+  }
+  function verifyChecksum(parsed){
+    if(!parsed.checksum) return Promise.resolve(true);
+    return sha256Hex(checksumSource(parsed.payload)).then(function(hex){
+      return hex===parsed.checksum;
+    }, function(){ return true; });
+  }
+  /* backup-parse-end */
+
+  function backupFileName(){
+    var d=new Date(), p=function(n){return (n<10?"0":"")+n;};
+    return "bibouroku-backup-"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+".txt";
+  }
+  function openBackup(){
+    var stored=readStored();
+    var b=openSheet("バックアップ");
+    var p=document.createElement("p");
+    p.textContent="書き出しは暗号化したままの文字列です。パスフレーズを知らない人は中身を読めません。メールで送るなら「ファイルで共有」か、ファイル保存して添付するのが確実です。本文に貼って送っても、改行が入ったまま取り込めます。取り込むときは、そのときのパスフレーズが必要です。";
+    b.appendChild(p);
+    var ta=document.createElement("textarea");
+    ta.readOnly=true; ta.value="バックアップを作成中…";
+    ta.setAttribute("aria-label","バックアップ文字列");
+    b.appendChild(ta);
+    var row=document.createElement("div"); row.className="row";
+    var buttons=[];
+    function mkBtn(label, cls, fn){
+      var btn=document.createElement("button");
+      btn.type="button"; btn.className=cls; btn.textContent=label; btn.disabled=true;
+      btn.addEventListener("click",fn); row.appendChild(btn); buttons.push(btn); return btn;
+    }
+    function shareFile(){
+      try{
+        var file=new File([ta.value], backupFileName(), {type:"text/plain"});
+        if(navigator.canShare && navigator.canShare({files:[file]})){
+          navigator.share({title:"Bibouroku（備忘録）バックアップ", files:[file]})
+            .catch(function(){});
+          return;
+        }
+      }catch(e){}
+      toast("この環境ではファイル共有が使えません。ファイル保存から添付してください");
+    }
+    var canShareFile=false;
+    try{
+      canShareFile=!!(navigator.canShare &&
+        navigator.canShare({files:[new File(["x"],"x.txt",{type:"text/plain"})]}));
+    }catch(e){ canShareFile=false; }
+    if(canShareFile) mkBtn("ファイルで共有（メール添付向け）","btn-accent",shareFile);
+    if(navigator.share){
+      mkBtn("文字列を共有する","btn-plain",function(){
+        navigator.share({title:"Bibouroku（備忘録）バックアップ", text:ta.value})
+          .catch(function(){});
+      });
+    }
+    mkBtn("コピーする","btn-accent",function(){
+      function fallback(){ ta.select(); try{document.execCommand("copy"); toast("コピーしました");}catch(e){ toast("コピーできませんでした。文字列を選択してコピーしてください"); } }
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(ta.value).then(function(){ toast("コピーしました"); }, fallback);
+      }else fallback();
+    });
+    mkBtn("ファイル保存","btn-plain",function(){
+      var blob=new Blob([ta.value],{type:"text/plain;charset=utf-8"});
+      var a=document.createElement("a");
+      a.href=URL.createObjectURL(blob);
+      a.download=backupFileName();
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); },4000);
+      toast("ファイルを保存しました");
+    });
+    var importBtn=mkBtn("取り込む","btn-plain",function(){ openImport(); });
+    var closeBtn=mkBtn("閉じる","btn-plain",closeSheet);
+    b.appendChild(row);
+    if(!stored){
+      ta.value="まだ保存されたメモがありません。";
+      importBtn.disabled=false; closeBtn.disabled=false;
+      return;
+    }
+    buildBackupText(stored).then(function(text){
+      ta.value=text;
+      buttons.forEach(function(btn){ btn.disabled=false; });
+    });
+  }
+  $("backupBtn").addEventListener("click",openBackup);
+  $("importFromLockBtn").addEventListener("click",function(){ openImport(); });
+
+  function openImport(prefill){
+    prefill=prefill||{};
+    var b=openSheet("バックアップから取り込む");
+    var p=document.createElement("p");
+    p.textContent="メール本文をそのまま貼り付けても大丈夫です（改行や引用記号が入っていても読み取ります）。添付ファイルで受け取った場合は「ファイルを選ぶ」からどうぞ。置き換える前に、バックアップしたときのパスフレーズで開けるか確認するので、確認できない間は今のメモは消えません。";
+    b.appendChild(p);
+    var ta=document.createElement("textarea");
+    ta.placeholder="ここにメール本文またはバックアップ文字列を貼り付け";
+    ta.setAttribute("aria-label","バックアップ文字列の貼り付け");
+    if(prefill.text) ta.value=prefill.text;
+    b.appendChild(ta);
+
+    var fileRow=document.createElement("div"); fileRow.className="row";
+    var fileBtn=document.createElement("button");
+    fileBtn.type="button"; fileBtn.className="btn-plain";
+    fileBtn.textContent="添付ファイルを選ぶ（.txt）";
+    var fileInput=document.createElement("input");
+    fileInput.type="file";
+    fileInput.accept=".txt,.json,text/plain,application/json";
+    fileInput.hidden=true;
+    fileInput.setAttribute("aria-label","バックアップファイルを選ぶ");
+    fileBtn.addEventListener("click",function(){ fileInput.click(); });
+    function readFile(file){
+      if(!file) return;
+      var reader=new FileReader();
+      reader.onload=function(){
+        ta.value=String(reader.result||"");
+        err.textContent="";
+        notice.textContent="ファイル「"+file.name+"」を読み込みました（"+ta.value.length+"文字）。パスフレーズを入れて「確認して取り込む」を押してください。";
+        passField.focus();
+      };
+      reader.onerror=function(){ err.textContent="ファイルを読めませんでした。本文をコピーして貼り付けてください。"; };
+      reader.readAsText(file);
+    }
+    fileInput.addEventListener("change",function(){
+      readFile(fileInput.files && fileInput.files[0]);
+      fileInput.value="";
+    });
+    ta.addEventListener("dragover",function(ev){ ev.preventDefault(); });
+    ta.addEventListener("drop",function(ev){
+      ev.preventDefault();
+      var f=ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+      if(f) readFile(f);
+    });
+    fileRow.appendChild(fileBtn); fileRow.appendChild(fileInput);
+    b.appendChild(fileRow);
+
+    var passWrap=document.createElement("div"); passWrap.className="field";
+    passWrap.style.marginTop="12px";
+    var passLab=document.createElement("label");
+    passLab.htmlFor="importPassInput";
+    passLab.textContent="バックアップしたときのパスフレーズ";
+    var passField=document.createElement("input");
+    passField.type="password"; passField.id="importPassInput";
+    passField.autocomplete="current-password";
+    passField.setAttribute("aria-label","バックアップしたときのパスフレーズ");
+    if(prefill.pass) passField.value=prefill.pass;
+    passWrap.appendChild(passLab); passWrap.appendChild(passField);
+    b.appendChild(passWrap);
+
+    var notice=document.createElement("p"); notice.className="notice"; b.appendChild(notice);
+    var err=document.createElement("p"); err.className="error"; err.setAttribute("role","alert"); b.appendChild(err);
+
+    var row=document.createElement("div"); row.className="row";
+    var cancel=document.createElement("button");
+    cancel.type="button"; cancel.className="btn-plain"; cancel.textContent="やめる";
+    cancel.addEventListener("click",closeSheet);
+    var ok=document.createElement("button");
+    ok.type="button"; ok.className="btn-accent"; ok.textContent="確認して取り込む";
+    ok.addEventListener("click",function(){
+      err.textContent=""; notice.textContent="";
+      var parsed;
+      try{ parsed=parseBackupText(ta.value); }
+      catch(e){ err.textContent=e.message; return; }
+      if(!passField.value){
+        err.textContent="バックアップしたときのパスフレーズを入力してください（開けるか確認してから置き換えます）。";
+        passField.focus(); return;
+      }
+      ok.disabled=true; ok.textContent="確認中…";
+      var savedText=ta.value, savedPass=passField.value;
+      verifyChecksum(parsed).then(function(checksumOk){
+        if(!checksumOk){
+          throw new Error("チェックサムが合いません。メールで一部が欠けたり文字化けしています。今のメモはそのままです。添付ファイルで送り直してもらってください。");
+        }
+        return deriveKey(savedPass, parsed.saltBytes, parsed.payload.iterations);
+      }).then(function(key){
+        return decryptPayload(key, parsed.payload).catch(function(){
+          throw new Error(parsed.checksum
+            ? "パスフレーズが違うようです（バックアップ自体は壊れていません）。今のメモはそのままです。"
+            : "開けませんでした。パスフレーズが違うか、メールで一部が欠けています。今のメモはそのままです。添付ファイルで送り直すと確実です。");
+        });
+      }).then(function(obj){
+        if(!obj || !Array.isArray(obj.memos)){
+          throw new Error("バックアップの中身が正しくありません。今のメモはそのままです。");
+        }
+        ok.disabled=false; ok.textContent="確認して取り込む";
+        openConfirm("今のメモを置き換えますか？",
+          "バックアップを開けることを確認しました（メモ"+obj.memos.length+"件）。取り込むと、この端末にある今のメモは消え、バックアップの内容になります。",
+          "置き換えて取り込む", function(){
+            try{
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed.payload));
+            }catch(e){ toast("保存容量を超えました"); return; }
+            lockApp("取り込みました。バックアップしたときのパスフレーズで開いてください。");
+            toast("取り込みました（"+obj.memos.length+"件）");
+          }, true, function(){
+            openImport({text:savedText, pass:savedPass});
+          });
+      }).catch(function(e){
+        ok.disabled=false; ok.textContent="確認して取り込む";
+        err.textContent=e.message||"取り込めませんでした。今のメモはそのままです。";
+      });
+    });
+    row.appendChild(cancel); row.appendChild(ok); b.appendChild(row);
+    if(prefill.text && !prefill.pass) passField.focus(); else ta.focus();
+  }
+
+
+  /* ---------- パスフレーズ変更 ---------- */
+  $("changePassBtn").addEventListener("click",function(){
+    var b=openSheet("パスフレーズ変更");
+    var p=document.createElement("p");
+    p.textContent="新しいパスフレーズに替えると、メモは新しい鍵で暗号化し直されます。古いバックアップは古いパスフレーズのままで、新しいバックアップを取り直すのがおすすめです。";
+    b.appendChild(p);
+    function field(labelText, id){
+      var wrap=document.createElement("div"); wrap.className="field";
+      var lab=document.createElement("label"); lab.htmlFor=id; lab.textContent=labelText;
+      var inp=document.createElement("input");
+      inp.type="password"; inp.id=id; inp.autocomplete="new-password";
+      inp.setAttribute("aria-label",labelText);
+      wrap.appendChild(lab); wrap.appendChild(inp); b.appendChild(wrap);
+      return inp;
+    }
+    var newPass=field("新しいパスフレーズ（4文字以上）","newPassInput");
+    var newPass2=field("新しいパスフレーズ（もう一度）","newPassConfirmInput");
+    var err=document.createElement("p"); err.className="error"; b.appendChild(err);
+    var row=document.createElement("div"); row.className="row";
+    var cancel=document.createElement("button");
+    cancel.type="button"; cancel.className="btn-plain"; cancel.textContent="やめる";
+    cancel.addEventListener("click",closeSheet);
+    var ok=document.createElement("button");
+    ok.type="button"; ok.className="btn-accent"; ok.textContent="変更する";
+    ok.addEventListener("click",function(){
+      if(newPass.value.length<4){ err.textContent="パスフレーズは4文字以上にしてください。"; return; }
+      if(newPass.value!==newPass2.value){ err.textContent="2つのパスフレーズが一致しません。"; return; }
+      ok.disabled=true;
+      var salt=crypto.getRandomValues(new Uint8Array(16));
+      deriveKey(newPass.value,salt,ITERATIONS).then(function(key){
+        var oldKey=state.key, oldSalt=state.salt, oldIter=state.iterations;
+        state.key=key; state.salt=salt; state.iterations=ITERATIONS;
+        return persist().catch(function(e){
+          state.key=oldKey; state.salt=oldSalt; state.iterations=oldIter;
+          throw e;
+        });
+      }).then(function(){
+        closeSheet(); toast("パスフレーズを変更しました");
+      }).catch(function(e){
+        ok.disabled=false; err.textContent=e.message||"変更に失敗しました。";
+      });
+    });
+    row.appendChild(cancel); row.appendChild(ok); b.appendChild(row);
+    newPass.focus();
+  });
+
+  /* ---------- 起動 ---------- */
+  if(!window.crypto || !crypto.subtle){
+    lockHeading.textContent="この環境では開けません";
+    lockDesc.textContent="暗号化に必要な機能（Web Crypto）が使えないため、安全に保存できません。最新のブラウザでお開きください。";
+    $("lockForm").hidden=true;
+  }else{
+    refreshLockView("");
+  }
+})();
+</script>
+</body>
+</html>
